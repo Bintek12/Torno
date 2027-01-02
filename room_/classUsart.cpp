@@ -44,6 +44,22 @@ void classUsart::usart0_init()
 	USART_RXEN_bm | USART_TXEN_bm;
 }
 
+void classUsart::uart_putc(char c){
+	while (!(USARTD0.STATUS & USART_DREIF_bm)) {}
+	USARTD0.DATA = c;
+}
+
+void classUsart::uart_puts(const char *s){
+	while (*s) uart_putc(*s++);
+}
+
+void classUsart::uart_putu16(uint16_t v){
+	char buf[6];
+	uint8_t i = 0;
+	if (v == 0) { uart_putc('0'); return; }
+	while (v > 0) { buf[i++] = '0' + (v % 10); v /= 10; }
+	while (i--) uart_putc(buf[i]);
+}
 
 
 

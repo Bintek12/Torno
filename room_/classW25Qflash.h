@@ -15,7 +15,7 @@
 #include <avr/pgmspace.h>
 #include <stdbool.h>
 #include <math.h>
-#define F_CPU (32000000UL)
+//#define F_CPU (32000000UL)
 #include <util/delay.h>
 #include "classSPI.h"
 

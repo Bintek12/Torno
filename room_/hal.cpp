@@ -9,7 +9,11 @@
  * ============================================================ */
 static volatile uint32_t g_millis = 0;
 
-ISR(TCD0_OVF_vect)
+static inline void rtc_wait_sync(void) {
+	while (RTC.STATUS & RTC_SYNCBUSY_bm) { }
+}
+
+ISR(RTC_OVF_vect)
 {
     g_millis++;
 }
@@ -21,28 +25,29 @@ static void timebase_init(void)
 	CLK.RTCCTRL = CLK_RTCSRC_ULP_gc | CLK_RTCEN_bm;
    
     /* Esperar a que el oscilador esté listo */
-    while (!(CLK.RTCCTRL & CLK_RTCSRC_gm)) {}
+    //while (!(CLK.RTCCTRL & CLK_RTCSRC_gm)) {}  no existe
+    _delay_ms(10);   // ULP arranca en < 1 ms
 
     /* Esperar a que el RTC acepte escritura */
     while (RTC.STATUS & RTC_SYNCBUSY_bm) {}
 
     /* PER = 327 → 328 cuentas → 99.90 Hz → 10.01 ms por overflow */
-    RTC.PER      = 327;
-    RTC.CNT      = 0;
-    RTC.INTFLAGS = RTC_OVFIF_bm;
-    RTC.INTCTRL  = RTC_OVFINTLVL_LO_gc;
-    RTC.CTRL     = RTC_PRESCALER_DIV1_gc;
+    rtc_wait_sync(); RTC.PER      = 327;
+    rtc_wait_sync(); RTC.CNT      = 0;
+    rtc_wait_sync(); RTC.INTFLAGS = RTC_OVFIF_bm;
+    rtc_wait_sync(); RTC.INTCTRL  = RTC_OVFINTLVL_LO_gc;
+    rtc_wait_sync(); RTC.CTRL     = RTC_PRESCALER_DIV1_gc;
 
     PMIC.CTRL |= PMIC_LOLVLEN_bm;
 }
 
-uint32_t millis(void)
-{
-    uint32_t m;
-    cli();
-    m = g_millis;
-    sei();
-    return m;
+uint32_t millis(void) {
+	uint32_t m;
+	uint8_t sreg = SREG;
+	cli();
+	m = g_millis * 10UL;
+	SREG = sreg;
+	return m;
 }
 
 /* ============================================================
@@ -138,12 +143,17 @@ void hal_wdt_init(void)
 
 void hal_wdt_kick(void)
 {
-    WDT.CTRL |= WDT_CEN_bm;
+	__asm__ __volatile__("wdr");
 }
 
+void wdt_early_disable(void) {
+	CCP = CCP_IOREG_gc;
+	WDT.CTRL = (WDT.CTRL & ~WDT_ENABLE_bm) | WDT_CEN_bm; // Deshabilita el WDT
+}
 /* ============================================================
  *  CS de periféricos SPI
  * ============================================================ */
+/*
 void hal_cs_display(uint8_t low)
 {
     if (low) CS_DISPLAY_PORT.OUTCLR = CS_DISPLAY_bm;
@@ -155,7 +165,7 @@ void hal_cs_touch(uint8_t low)
     if (low) CS_TOUCH_PORT.OUTCLR = CS_TOUCH_bm;
     else     CS_TOUCH_PORT.OUTSET = CS_TOUCH_bm;
 }
-
+*/
 /* llave de recalibracion en el pin */
 uint8_t recal_jumper_active(void)
 {
@@ -183,17 +193,18 @@ void hal_init(void)
     digital_output_init(&LIGHT_PORT,   LIGHT_PIN_bm,   LIGHT_ACTIVE_LOW);
 
     /* 3. Pines SPI: SCK y MOSI salidas, MISO entrada */
+	/*
     SPI_PORT.DIRSET = SPI_SCK_bm | SPI_MOSI_bm;
     SPI_PORT.DIRCLR = SPI_MISO_bm;
     CS_DISPLAY_PORT.DIRSET = CS_DISPLAY_bm;
-    CS_DISPLAY_PORT.OUTSET = CS_DISPLAY_bm;   /* CS idle alto */
+    CS_DISPLAY_PORT.OUTSET = CS_DISPLAY_bm;   
     CS_TOUCH_PORT.DIRSET   = CS_TOUCH_bm;
     CS_TOUCH_PORT.OUTSET   = CS_TOUCH_bm;
-
+*/
     /* 4. Timebase y ADC */
     timebase_init();
     adc_init();
 
     /* 5. Watchdog (última, cuando todo está estable) */
-    hal_wdt_init();
+    //hal_wdt_init();
 }

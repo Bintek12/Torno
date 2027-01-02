@@ -23,7 +23,7 @@ void     hal_wdt_kick(void);
 
 void     hal_cs_display(uint8_t low);
 void     hal_cs_touch(uint8_t low);
-
+void     wdt_early_disable(void);
 uint8_t recal_jumper_active(void);
 
 #endif

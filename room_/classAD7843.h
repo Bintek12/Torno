@@ -13,7 +13,6 @@
 #include <avr/portpins.h>
 #include <math.h>
 #include "UTFT.h"
-#define F_CPU (32000000UL)
 #include <util/delay.h>
 
 
@@ -48,9 +47,20 @@
 #define PIXELS_Y        320
 
 /* Rango válido para descartar ruido (12 bits ? 0..4095) */
-#define RAW_MIN 100
-#define RAW_MAX 4000
+// Rango escalado real de TCGetX/TCGetY es ~0..511 y ~0..642
+// (la saturación del ADC produce 511 y 642)
+#define RAW_MIN  5
+#define RAW_MAX  500
 
+// Rango real del panel (medido): X=19..250, Y=19..298
+#define RAW_MIN  5
+#define RAW_MAX  500
+
+// Zona de exclusión del "idle" (panel sin tocar)
+// Medido: idle ? (252, 318) con ruido ±5 / ±2
+#define IDLE_RX_BASE  252
+#define IDLE_RY_BASE  318
+#define IDLE_TOL      15
 
 extern UTFT utft;
 

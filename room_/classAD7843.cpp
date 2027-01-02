@@ -73,15 +73,32 @@ int16_t   classAD7843::ad7843_read(uint8_t ads_ctl)
 	return(val);
 }
 
-
-
 unsigned int classAD7843::raw_valid(uint16_t rx, uint16_t ry)
 {
-	return (rx > RAW_MIN && rx < RAW_MAX &&
-	ry > RAW_MIN && ry < RAW_MAX);
+	/* 1) Rechazar fuera de rango del panel */
+	if (rx < RAW_MIN || rx > RAW_MAX) return 0;
+	if (ry < RAW_MIN || ry > RAW_MAX) return 0;
+
+	/* 2) Rechazar la zona de reposo (idle) — requiere AMBOS ejes cerca */
+	uint16_t dx = (rx > IDLE_RX_BASE) ? (rx - IDLE_RX_BASE) : (IDLE_RX_BASE - rx);
+	uint16_t dy = (ry > IDLE_RY_BASE) ? (ry - IDLE_RY_BASE) : (IDLE_RY_BASE - ry);
+	if (dx < IDLE_TOL && dy < IDLE_TOL) return 0;
+
+	return 1;
 }
+/*
+unsigned int classAD7843::raw_valid(uint16_t rx, uint16_t ry)
+{
+	// 1) PENIRQ manda: sin toque físico ? rechazar SIEMPRE
+	if (!TCIsPenOn()) return 0;
 
+	// 2) Excluir valores cerca de la saturación (511 / 642 = "no tocado")
+	if (rx < RAW_MIN || rx > RAW_MAX) return 0;
+	if (ry < RAW_MIN || ry > RAW_MAX) return 0;
 
+	return 1;
+}
+*/
 unsigned int classAD7843::TCGetX(void) //call this after TCRead() to get X value
 {
 	uint16_t temp;
@@ -101,12 +118,6 @@ unsigned char classAD7843::TCIsPenOn(void) //TC_PEN_PIN is 0 when the screen is 
 	return ((PORTD.IN & TP_PEN)>0) ? 0 : 1;
 }
 
-			
-
-bool classAD7843::day_key(void)
-{
-	return (TCGetY()>0 && TCGetY()<50) ? true:false;
-}
 
 bool classAD7843::Boton_agua(void)
 {
@@ -114,113 +125,6 @@ bool classAD7843::Boton_agua(void)
 	  if(TCGetY()>10 && TCGetY()<71)
 	    return true;
 	return false;	
-}
-
-bool classAD7843::Boton_energia(void)
-{
-	if(TCGetX()>0 && TCGetX()<240)
-		if(TCGetY()>85 && TCGetY()<141)
-			 return true;
-	return false;
-}
-bool classAD7843::Boton_menu(void)
-{
-	if(TCGetX()>0 && TCGetX()<20)
-		if(TCGetY()>310 && TCGetY()<320)
-			return true;
-	return false;
-}
-bool classAD7843::Boton_reloj(void)
-{
-	if(TCGetX()>0 && TCGetX()<240)
-		if(TCGetY()>160 && TCGetY()<310)
-			return true;
-	return false;
-}
-
-void classAD7843::drawKeys(void)
-{
-	utft.clrScr();
-	drawButton("1",10,50,60,60);
-	drawButton("2",90,50,60,60);
-	drawButton("3",170,50,60,60);
-	drawButton("4",10,120,60,60);
-	drawButton("5",90,120,60,60);
-	drawButton("6",170,120,60,60);
-	drawButton("7",10,190,60,60);
-	drawButton("8",90,190,60,60);
-	drawButton("9",170,190,60,60);
-	drawButton("Del",10,270,60,60);
-	drawButton("0",90,270,60,60);
-	drawButton("Ok",170,270,60,60);
-	utft.drawRect(1,1,239,319);
-
-}
-
-void classAD7843::drawButton(const char * string,uint16_t x, uint16_t y,uint8_t ancho, uint8_t alto)
-{
-	utft.fillRect(x,y,x+ancho,y+alto);
-	utft.print(string,x,y,0);
-	
-}
-
-uint8_t classAD7843::presetKey(void)
-{
-	if(TCGetX()<100)
-		return coll1_decode();
-	if(TCGetX()> 100 && TCGetX()<180)
-		return coll2_decode();
-	if(TCGetX()> 180)
-		return coll3_decode();
-	 return 0; // valor por defecto si no se cumple ningún caso
-}
-
-uint8_t classAD7843::coll1_decode(void)
-{
-	if(TCGetY()<100)
-		return 1;
-	 
-	if(TCGetY()>100 && TCGetY()< 180)
-		return 4;
-	 
-	if(TCGetY()>180 && TCGetY()< 250)
-		return 7;
-
-	if(TCGetY()>250)
-		return 10;
-	return 0; // valor por defecto si no se cumple ningún caso 
-}
-
-uint8_t classAD7843::coll2_decode(void)
-{
-	if(TCGetY()<100)
-	return 2;
-	
-	if(TCGetY()>100 && TCGetY()< 180)
-	return 5;
-	
-	if(TCGetY()>180 && TCGetY()< 250)
-	return 8;
-	
-	if(TCGetY()>250)
-	 return 0;
-   return 0; // valor por defecto si no se cumple ningún caso 
-}
-
-uint8_t classAD7843::coll3_decode(void)
-{
-	if(TCGetY()<100)
-		return 3;
-	
-	if(TCGetY()>100 && TCGetY()< 180)
-		return 6;
-	
-	if(TCGetY()>180 && TCGetY()< 250)
-		return 9;
-
-	if(TCGetY()>250)
-		return 12;
-	return 0; // valor por defecto si no se cumple ningún caso
 }
 
 

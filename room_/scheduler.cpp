@@ -149,7 +149,7 @@ void scheduler_init(void){
 	task_count = 0;
 	add_task(PERIOD_TOUCH_MS,         task_touch_scan);
 	add_task(PERIOD_UI_MS,            task_ui_update);
-	add_task(PERIOD_SCREEN_TICK_MS,   task_screen_tick);   /* ← nueva */
+	add_task(PERIOD_SCREEN_TICK_MS,   task_screen_tick); 
 	add_task(PERIOD_SENS_DIG_MS,      task_sensors_dig);
 	add_task(PERIOD_SENS_ANA_MS,      task_sensors_ana);
 	add_task(PERIOD_CONTROL_MS,       task_control_auto);

@@ -35,6 +35,9 @@ private:
 public:
 	classUsart(USART_t *usart);
 	void usart0_init();
+	void uart_putc(char c);
+	void uart_puts(const char *s);
+	void uart_putu16(uint16_t v);
 	
 	~classUsart();
 protected:
